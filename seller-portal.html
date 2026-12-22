@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BhoomiDesk — Seller Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background:
+        linear-gradient(135deg, rgba(2, 6, 23, 0.90) 0%, rgba(120, 53, 15, 0.55) 55%, rgba(15, 23, 42, 0.94) 100%),
+        url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1800&q=80') center / cover no-repeat fixed;
+      color: #F8FAFC;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .grid-floor {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(251, 191, 36, 0.10) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(52, 211, 153, 0.08) 1px, transparent 1px);
+      background-size: 56px 56px;
+      transform: perspective(750px) rotateX(62deg) scale(1.9) translateY(18%);
+      transform-origin: center bottom;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(90px);
+      opacity: 0.42;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+    .orb-amber { width: 380px; height: 380px; background: #F59E0B; top: 8%; right: 4%; }
+    .orb-emerald { width: 340px; height: 340px; background: #10B981; bottom: 8%; left: 4%; animation-delay: -5s; }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-28px, -24px) scale(1.12); }
+    }
+    .cursor-glow {
+      position: fixed;
+      width: 240px;
+      height: 240px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      mix-blend-mode: screen;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.30) 0%, rgba(251, 191, 36, 0.12) 45%, transparent 72%);
+      transform: translate(-50%, -50%) scale(0.85);
+      transition: opacity 0.25s ease, transform 0.2s ease;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.80);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      transition: transform 0.22s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(251, 191, 36, 0.7);
+      box-shadow: 0 28px 55px -16px rgba(245, 158, 11, 0.32);
+    }
+  </style>
+</head>
+<body class="antialiased font-sans relative">
+  <!-- Interactive Cursor Spotlight, Floating Orbs & 3D Floor Grid -->
+  <div id="cursorGlow" class="cursor-glow"></div>
+  <div class="orb orb-amber"></div>
+  <div class="orb orb-emerald"></div>
+  <div class="grid-floor"></div>
+
+  <!-- Top Seller Bar -->
+  <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-amber-500/25">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shadow-lg">
+          <i class="fa-solid fa-house-flag"></i>
+        </div>
+        <div class="leading-tight">
+          <span class="font-display text-lg font-extrabold tracking-tight text-white">Bhoomi<span class="text-amber-400">Desk</span></span>
+          <span class="block text-[10px] font-semibold uppercase tracking-widest text-amber-300/80">Seller Portal</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <span id="sellerUserBadge" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-amber-200 text-xs font-semibold">
+          <i class="fa-regular fa-user"></i>
+          <span>Verified Seller</span>
+        </span>
+        <button onclick="openBuyerViewModal()" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition-colors">
+          <i class="fa-solid fa-eye mr-1"></i>Buyer View
+        </button>
+        <button onclick="openPostModal()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold transition-colors">
+          <i class="fa-solid fa-plus mr-1"></i>Post Plot Free
+        </button>
+        <button onclick="goBackToLogin()" class="px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition-colors">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <!-- KPI Summary -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="glass-card rounded-2xl p-5">
+        <div class="text-xs font-semibold text-slate-400">Active Listings</div>
+        <div id="kpiActive" class="font-display text-2xl font-extrabold text-amber-300 mt-1">2</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5">
+        <div class="text-xs font-semibold text-slate-400">Total Views</div>
+        <div class="font-display text-2xl font-extrabold text-white mt-1">1,420</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5">
+        <div class="text-xs font-semibold text-slate-400">Buyer Inquiries</div>
+        <div class="font-display text-2xl font-extrabold text-emerald-400 mt-1">19</div>
+      </div>
+      <div class="glass-card rounded-2xl p-5">
+        <div class="text-xs font-semibold text-slate-400">Brokerage Fee</div>
+        <div class="font-display text-2xl font-extrabold text-amber-400 mt-1">₹0</div>
+      </div>
+    </section>
+
+    <!-- Listings Grid -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">Your Land Listings</h1>
+          <p class="text-sm text-slate-300">Attach field photos and videos so buyers can inspect your land before visiting.</p>
+        </div>
+        <button onclick="openPostModal()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold uppercase tracking-wide">
+          + Add New Plot
+        </button>
+      </div>
+      <div id="sellerGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+  </main>
+
+  <!-- Post Plot Free Modal -->
+  <div id="postModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-card w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl my-auto">
+      <div class="px-6 py-4 border-b border-slate-700/80 flex items-center justify-between">
+        <h3 class="font-display text-lg font-extrabold text-white">Post Plot FREE</h3>
+        <button onclick="closePostModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAddPlot(event)" class="p-6 space-y-4">
+        <input required id="pTitle" type="text" placeholder="Plot Title (e.g. DTCP Villa Plot near OMR)" class="w-full px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <select id="pCity" class="px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white">
+            <option value="Chennai">Chennai</option>
+            <option value="Coimbatore">Coimbatore</option>
+            <option value="Madurai">Madurai</option>
+            <option value="Trichy">Trichy</option>
+            <option value="Hosur">Hosur</option>
+          </select>
+          <select id="pType" class="px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white">
+            <option value="Residential">Residential</option>
+            <option value="Agricultural">Agricultural</option>
+            <option value="Commercial">Commercial</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input required id="pPrice" type="number" min="1" step="0.5" placeholder="Price (₹ Lakhs)" class="px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+          <input required id="pArea" type="text" placeholder="Area (e.g. 1,600 Sq.Ft)" class="px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-1.5">Field Photos &amp; Videos</label>
+          <input id="pMediaInput" type="file" accept="image/*,video/*" multiple onchange="previewDraftMedia(this)" class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:bg-amber-400 file:text-slate-950 file:font-extrabold hover:file:bg-amber-300" />
+          <div id="draftMediaPreview" class="mt-2.5 flex flex-wrap gap-2"></div>
+        </div>
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closePostModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold uppercase">Publish Plot</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden file input for "+ Media" on existing listings -->
+  <input id="cardMediaInput" type="file" accept="image/*,video/*" multiple class="hidden" onchange="handleCardMediaUpload(this)" />
+
+  <!-- Live Buyer View Modal -->
+  <div id="buyerViewModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-card w-full max-w-4xl rounded-3xl overflow-hidden shadow-2xl my-auto">
+      <div class="px-6 py-4 border-b border-slate-700/80 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="font-display text-lg font-extrabold text-emerald-300">Live Buyer View Preview</h3>
+          <p class="text-xs text-slate-300">How buyers see your plots, photos, and field videos.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openBuyerPortalPage()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">
+            Open buyer-portal.html
+          </button>
+          <button onclick="closeBuyerViewModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+      <div id="buyerViewGrid" class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[70vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-xl bg-slate-900 border border-amber-400/40 text-white text-xs font-bold shadow-2xl"></div>
+
+  <script>
+    let sellerPlots = [
+      {
+        id: 201,
+        title: 'DTCP Corner Plot — OMR Padur',
+        city: 'Chennai',
+        type: 'Residential',
+        priceLakhs: 48,
+        area: '1,600 Sq.Ft',
+        media: [{ kind: 'image', url: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80', name: 'field-view.jpg' }]
+      },
+      {
+        id: 202,
+        title: 'Coconut Farm — Pollachi Road',
+        city: 'Coimbatore',
+        type: 'Agricultural',
+        priceLakhs: 65,
+        area: '2.5 Acres',
+        media: [{ kind: 'image', url: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=900&q=80', name: 'farm.jpg' }]
+      }
+    ];
+
+    let draftMedia = [];
+    let activeCardMediaPlotId = null;
+
+    try {
+      const session = JSON.parse(localStorage.getItem('bhoomi_seller_session') || 'null');
+      if (session && session.contact) {
+        const badge = document.getElementById('sellerUserBadge');
+        badge.classList.remove('hidden');
+        badge.querySelector('span').textContent = session.contact;
+      }
+    } catch (e) {}
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function openPostModal() {
+      draftMedia = [];
+      document.getElementById('draftMediaPreview').innerHTML = '';
+      document.getElementById('postModal').classList.remove('hidden');
+      document.getElementById('postModal').classList.add('flex');
+    }
+
+    function closePostModal() {
+      document.getElementById('postModal').classList.add('hidden');
+      document.getElementById('postModal').classList.remove('flex');
+    }
+
+    function filesToMediaItems(fileList) {
+      return Array.from(fileList || []).map((file) => ({
+        kind: file.type.startsWith('video/') ? 'video' : 'image',
+        url: URL.createObjectURL(file),
+        name: file.name
+      }));
+    }
+
+    function previewDraftMedia(input) {
+      draftMedia = filesToMediaItems(input.files);
+      document.getElementById('draftMediaPreview').innerHTML = draftMedia.map((m) =>
+        `<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-400/30 text-[11px] text-amber-200 font-semibold">${m.kind === 'video' ? '🎬' : '🖼️'} ${m.name}</span>`
+      ).join('');
+    }
+
+    function handleAddPlot(e) {
+      e.preventDefault();
+      const type = document.getElementById('pType').value;
+      const fallbackImg = type === 'Agricultural'
+        ? 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=900&q=80'
+        : 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=80';
+
+      sellerPlots.unshift({
+        id: Date.now(),
+        title: document.getElementById('pTitle').value.trim(),
+        city: document.getElementById('pCity').value,
+        type,
+        priceLakhs: parseFloat(document.getElementById('pPrice').value),
+        area: document.getElementById('pArea').value.trim(),
+        media: draftMedia.length ? draftMedia : [{ kind: 'image', url: fallbackImg, name: 'default.jpg' }]
+      });
+
+      e.target.reset();
+      closePostModal();
+      renderSellerPlots();
+      showToast('Plot published with field media!');
+    }
+
+    function triggerCardMediaUpload(id) {
+      activeCardMediaPlotId = id;
+      const input = document.getElementById('cardMediaInput');
+      input.value = '';
+      input.click();
+    }
+
+    function handleCardMediaUpload(input) {
+      const plot = sellerPlots.find((p) => p.id === activeCardMediaPlotId);
+      if (!plot || !input.files || !input.files.length) return;
+      const added = filesToMediaItems(input.files);
+      plot.media = [...added, ...(plot.media || [])];
+      renderSellerPlots();
+      showToast(`Added ${added.length} field file(s) to ${plot.city} plot.`);
+    }
+
+    function deletePlot(id) {
+      sellerPlots = sellerPlots.filter((p) => p.id !== id);
+      renderSellerPlots();
+      showToast('Listing removed.');
+    }
+
+    function renderMediaGallery(media) {
+      const items = Array.isArray(media) && media.length ? media : [];
+      const lead = items[0];
+      const photoCount = items.filter((m) => m.kind === 'image').length;
+      const videoCount = items.filter((m) => m.kind === 'video').length;
+
+      const leadHtml = lead && lead.kind === 'video'
+        ? `<video src="${lead.url}" controls class="w-full h-44 object-cover bg-slate-950"></video>`
+        : `<img src="${lead ? lead.url : 'https://placehold.co/800x500/0F172A/FBBF24?text=Plot'}" onerror="this.src='https://placehold.co/800x500/0F172A/FBBF24?text=Plot'" class="w-full h-44 object-cover" />`;
+
+      const thumbsHtml = items.length > 1
+        ? `<div class="grid grid-cols-3 gap-1.5 mt-2">${items.slice(1, 4).map((m) =>
+            m.kind === 'video'
+              ? `<video src="${m.url}" class="h-14 w-full object-cover rounded-lg bg-slate-950"></video>`
+              : `<img src="${m.url}" class="h-14 w-full object-cover rounded-lg" />`
+          ).join('')}</div>`
+        : '';
+
+      return `
+        <div class="relative rounded-xl overflow-hidden border border-slate-700/80">
+          ${leadHtml}
+          <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-slate-950/85 text-[10px] font-bold text-amber-300">
+            ${photoCount} Photo${photoCount === 1 ? '' : 's'} • ${videoCount} Video${videoCount === 1 ? '' : 's'}
+          </span>
+        </div>
+        ${thumbsHtml}
+      `;
+    }
+
+    function renderSellerPlots() {
+      document.getElementById('kpiActive').textContent = sellerPlots.length;
+      document.getElementById('sellerGrid').innerHTML = sellerPlots.map((p) => `
+        <article class="glass-card rounded-2xl p-4 flex flex-col justify-between space-y-4">
+          <div>
+            ${renderMediaGallery(p.media)}
+            <div class="flex items-baseline justify-between mt-3">
+              <span class="font-display text-xl font-extrabold text-amber-300">₹${p.priceLakhs} Lakhs</span>
+              <span class="text-xs text-slate-400">${p.city} • ${p.type}</span>
+            </div>
+            <h3 class="font-display text-base font-bold text-white mt-1">${p.title}</h3>
+            <p class="text-xs text-slate-300 mt-0.5">${p.area}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="triggerCardMediaUpload(${p.id})" class="flex-1 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 text-xs font-extrabold">
+              + Media
+            </button>
+            <button onclick="deletePlot(${p.id})" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-500/30 border border-slate-700 text-slate-200 hover:text-rose-200 text-xs font-bold">
+              Delete
+            </button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function openBuyerViewModal() {
+      document.getElementById('buyerViewGrid').innerHTML = sellerPlots.map((p) => `
+        <div class="rounded-2xl bg-slate-950/80 border border-emerald-500/30 p-4 space-y-3">
+          ${renderMediaGallery(p.media)}
+          <div class="flex items-baseline justify-between">
+            <span class="font-display text-lg font-extrabold text-emerald-400">₹${p.priceLakhs} Lakhs</span>
+            <span class="text-xs text-slate-400">${p.city}</span>
+          </div>
+          <div class="font-bold text-white text-sm">${p.title}</div>
+          <div class="text-xs text-slate-400">${p.type} • ${p.area}</div>
+        </div>
+      `).join('');
+      document.getElementById('buyerViewModal').classList.remove('hidden');
+      document.getElementById('buyerViewModal').classList.add('flex');
+    }
+
+    function closeBuyerViewModal() {
+      document.getElementById('buyerViewModal').classList.add('hidden');
+      document.getElementById('buyerViewModal').classList.remove('flex');
+    }
+
+    function openBuyerPortalPage() {
+      if (window.location.protocol === 'blob:' || window.location.protocol === 'about:') {
+        showToast('Open seller-portal.html from your local folder or Live Server to navigate to buyer-portal.html.');
+        return;
+      }
+      window.location.href = 'buyer-portal.html';
+    }
+
+    function goBackToLogin() {
+      try { localStorage.removeItem('bhoomi_seller_session'); } catch (e) {}
+      if (window.location.protocol === 'blob:' || window.location.protocol === 'about:') {
+        showToast('Logged out! Open index.html locally to return to login.');
+        return;
+      }
+      window.location.href = 'index.html';
+    }
+
+    window.addEventListener('click', (e) => {
+      if (e.target.id === 'postModal') closePostModal();
+      if (e.target.id === 'buyerViewModal') closeBuyerViewModal();
+    });
+
+    const cursorGlow = document.getElementById('cursorGlow');
+    if (cursorGlow) {
+      document.addEventListener('pointermove', (e) => {
+        cursorGlow.style.left = `${e.clientX}px`;
+        cursorGlow.style.top = `${e.clientY}px`;
+        cursorGlow.style.opacity = '1';
+        cursorGlow.style.transform = 'translate(-50%, -50%) scale(1.05)';
+      });
+      document.addEventListener('pointerleave', () => {
+        cursorGlow.style.opacity = '0';
+        cursorGlow.style.transform = 'translate(-50%, -50%) scale(0.85)';
+      });
+    }
+
+    renderSellerPlots();
+  </script>
+</body>
+</html>

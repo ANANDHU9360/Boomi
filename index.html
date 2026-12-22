@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BhoomiDesk — 3D Buyer & Seller Login</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              800: '#1E293B',
+              900: '#0F172A',
+              950: '#020617',
+            },
+            emeraldTrust: {
+              400: '#34D399',
+              500: '#10B981',
+              600: '#059669',
+              700: '#047857',
+            },
+            goldAccent: {
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#D97706',
+            },
+          },
+        },
+      },
+    };
+  </script>
+    <style>
+      .stage-bg {
+        background:
+          linear-gradient(135deg, rgba(2, 6, 23, 0.88) 0%, rgba(6, 78, 59, 0.72) 55%, rgba(15, 23, 42, 0.92) 100%),
+          url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1800&q=80') center / cover no-repeat fixed;
+        color: #F8FAFC;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      /* Interactive cursor pop-up glow matched to BhoomiDesk Emerald & Gold theme */
+      .cursor-glow {
+        position: fixed;
+      z-index: 5;
+      mix-blend-mode: screen;
+    }
+    .cursor-glow::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #A7F3D0;
+      box-shadow: 0 0 16px 5px rgba(16, 185, 129, 0.8);
+      transform: translate(-50%, -50%);
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .cursor-glow.is-seller {
+      border-color: rgba(251, 191, 36, 0.65);
+      background:
+        radial-gradient(circle, rgba(245, 158, 11, 0.34) 0%, rgba(251, 191, 36, 0.14) 45%, transparent 74%);
+      box-shadow:
+        0 0 45px rgba(245, 158, 11, 0.3),
+        inset 0 0 26px rgba(253, 230, 138, 0.2);
+    }
+    .cursor-glow.is-seller::after {
+      background: #FDE68A;
+      box-shadow: 0 0 16px 5px rgba(245, 158, 11, 0.85);
+    }
+    .grid-floor {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(52, 211, 153, 0.10) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(251, 191, 36, 0.08) 1px, transparent 1px);
+      background-size: 56px 56px;
+      transform: perspective(750px) rotateX(62deg) scale(1.9) translateY(18%);
+      transform-origin: center bottom;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(90px);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 12s ease-in-out infinite alternate;
+    }
+    .orb-emerald {
+      width: 380px;
+      height: 380px;
+      background: #10B981;
+      top: 10%;
+      left: 6%;
+    }
+    .orb-amber {
+      width: 360px;
+      height: 360px;
+      background: #F59E0B;
+      bottom: 8%;
+      right: 6%;
+      animation-delay: -5s;
+    }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -24px) scale(1.12); }
+    }
+    /* Massive 3D Perspective Cards */
+    .portal-card {
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      will-change: transform;
+    }
+    .portal-card-buyer {
+      box-shadow: 0 30px 70px -15px rgba(16, 185, 129, 0.28);
+    }
+    .portal-card-buyer:hover {
+      border-color: rgba(52, 211, 153, 0.8);
+      box-shadow: 0 40px 90px -15px rgba(16, 185, 129, 0.45);
+    }
+    .portal-card-seller {
+      box-shadow: 0 30px 70px -15px rgba(245, 158, 11, 0.28);
+    }
+    .portal-card-seller:hover {
+      border-color: rgba(251, 191, 36, 0.8);
+      box-shadow: 0 40px 90px -15px rgba(245, 158, 11, 0.45);
+    }
+    .depth-layer {
+      transform: translateZ(26px);
+    }
+    .depth-icon {
+      transform: translateZ(42px);
+    }
+  </style>
+</head>
+<body class="stage-bg font-sans antialiased flex flex-col min-h-screen relative">
+  <!-- Interactive Cursor Pop-Up Spotlight -->
+  <div id="cursorGlow" class="cursor-glow"></div>
+  <!-- Ambient Floating Glow Orbs -->
+  <div class="orb orb-emerald"></div>
+  <div class="orb orb-amber"></div>
+  <!-- 3D Perspective Floor Grid -->
+  <div class="grid-floor"></div>
+
+  <!-- Minimal Floating Top Bar -->
+  <header class="relative z-20 w-full px-5 sm:px-10 h-16 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center shadow-lg">
+        <i class="fa-solid fa-layer-group text-lg"></i>
+      </div>
+      <div class="leading-tight">
+        <span class="font-display text-xl font-extrabold tracking-tight text-white">Bhoomi<span class="text-emerald-400">Desk</span></span>
+        <span data-i18n="brandSub" class="block text-[10px] font-semibold uppercase tracking-widest text-slate-400">Tamil Nadu 3D Land Portal</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="flex items-center bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-1.5 backdrop-blur">
+        <i class="fa-solid fa-globe text-emerald-400 text-xs mr-2"></i>
+        <select id="langSelect" onchange="setLanguage(this.value)" class="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer">
+          <option value="en" class="bg-slate-900">EN</option>
+          <option value="ta" class="bg-slate-900">தமிழ்</option>
+          <option value="hi" class="bg-slate-900">हिन्दी</option>
+          <option value="te" class="bg-slate-900">తెలుగు</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- Full-Screen Dual 3D Login Arena -->
+  <main class="relative z-10 flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pb-8 pt-2 flex flex-col justify-center">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 items-stretch min-h-[78vh]">
+
+      <!-- ==================== PAGE 1: LAND BUYER 3D LOGIN ==================== -->
+      <section
+        id="buyerCard"
+        onmousemove="tiltCard(event, this)"
+        onmouseleave="resetTilt(this)"
+        class="portal-card portal-card-buyer relative rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-emerald-500/35 p-7 sm:p-10 lg:p-12 flex flex-col justify-between overflow-hidden"
+      >
+        <!-- Decorative Corner Glow -->
+        <div class="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none"></div>
+
+        <div class="depth-layer">
+          <!-- Role Badge & Icon -->
+          <div class="flex items-center justify-between mb-7">
+            <div class="depth-icon w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 flex items-center justify-center text-2xl shadow-xl">
+              <i class="fa-solid fa-magnifying-glass-location"></i>
+            </div>
+            <span data-i18n="buyerBadge" class="px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+              Buyer Portal • ₹0 Brokerage
+            </span>
+          </div>
+
+          <h1 data-i18n="buyerTitle" class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Land Buyer Login
+          </h1>
+          <p data-i18n="buyerSub" class="text-sm sm:text-base text-slate-300 mt-2">
+            Explore DTCP verified plots, compare prices, and call owners directly.
+          </p>
+
+          <!-- Buyer Login / Signup Toggle -->
+          <div class="mt-6 inline-flex bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+            <button type="button" id="buyerTabLogin" onclick="setPanelMode('buyer','login')" data-i18n="tabLogin" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow transition-all">Login</button>
+            <button type="button" id="buyerTabSignup" onclick="setPanelMode('buyer','signup')" data-i18n="tabSignup" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all">Create Account</button>
+          </div>
+        </div>
+
+        <!-- Buyer Form -->
+        <form onsubmit="handlePortalSubmit(event, 'buyer')" class="depth-layer mt-7 space-y-4">
+          <div id="buyerNameWrap" class="hidden">
+            <label data-i18n="labelName" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-1.5">Full Name</label>
+            <input id="buyerName" type="text" placeholder="e.g. Arun Kumar" class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/25" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label data-i18n="labelEmail" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-300">Email or Mobile Number</label>
+              <span id="buyerOtpStatus" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Unverified</span>
+            </div>
+            <div class="flex gap-2">
+              <input id="buyerContact" required type="text" oninput="resetOtpState('buyer')" placeholder="buyer@example.com or 9840123456" class="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/25" />
+              <button type="button" id="buyerSendOtpBtn" onclick="sendOtp('buyer')" class="shrink-0 px-3.5 py-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold uppercase tracking-wide transition-all">
+                Send OTP
+              </button>
+            </div>
+          </div>
+
+          <div id="buyerOtpBox" class="hidden rounded-2xl bg-slate-950/90 border border-emerald-500/40 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span id="buyerOtpHint" class="text-emerald-300 font-semibold">6-digit OTP sent</span>
+              <button type="button" id="buyerResendBtn" onclick="sendOtp('buyer')" class="text-slate-400 hover:text-white font-bold underline">Resend OTP</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="buyerOtpInput" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono tracking-[0.28em] text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400" />
+              <button type="button" onclick="verifyOtp('buyer')" class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold uppercase transition-all">
+                Verify
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label data-i18n="labelPassword" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-1.5">Password</label>
+            <div class="relative">
+              <input required minlength="6" id="buyerPw" type="password" placeholder="Minimum 6 characters" class="w-full px-4 pr-11 py-3 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/25" />
+              <button type="button" onclick="togglePw('buyerPw','buyerPwIcon')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                <i id="buyerPwIcon" class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="buyerSubmitBtn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-sm font-extrabold uppercase tracking-wide shadow-lg transition-all flex items-center justify-center gap-2 mt-2">
+            <span data-i18n="buyerBtnLogin">Enter Buyer Portal</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+      </section>
+
+      <!-- ==================== PAGE 2: LAND SELLER 3D LOGIN ==================== -->
+      <section
+        id="sellerCard"
+        onmousemove="tiltCard(event, this)"
+        onmouseleave="resetTilt(this)"
+        class="portal-card portal-card-seller relative rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-amber-500/35 p-7 sm:p-10 lg:p-12 flex flex-col justify-between overflow-hidden"
+      >
+        <!-- Decorative Corner Glow -->
+        <div class="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-amber-500/20 blur-3xl pointer-events-none"></div>
+
+        <div class="depth-layer">
+          <!-- Role Badge & Icon -->
+          <div class="flex items-center justify-between mb-7">
+            <div class="depth-icon w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/50 text-amber-300 flex items-center justify-center text-2xl shadow-xl">
+              <i class="fa-solid fa-house-flag"></i>
+            </div>
+            <span data-i18n="sellerBadge" class="px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider">
+              Seller Portal • Free Listing
+            </span>
+          </div>
+
+          <h2 data-i18n="sellerTitle" class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Land Seller Login
+          </h2>
+          <p data-i18n="sellerSub" class="text-sm sm:text-base text-slate-300 mt-2">
+            Post your plots for free, manage inquiries, and connect with verified buyers.
+          </p>
+
+          <!-- Seller Login / Signup Toggle -->
+          <div class="mt-6 inline-flex bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+            <button type="button" id="sellerTabLogin" onclick="setPanelMode('seller','login')" data-i18n="tabLogin" class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow transition-all">Login</button>
+            <button type="button" id="sellerTabSignup" onclick="setPanelMode('seller','signup')" data-i18n="tabSignup" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all">Create Account</button>
+          </div>
+        </div>
+
+        <!-- Seller Form -->
+        <form onsubmit="handlePortalSubmit(event, 'seller')" class="depth-layer mt-7 space-y-4">
+          <div id="sellerNameWrap" class="hidden">
+            <label data-i18n="labelName" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">Full Name</label>
+            <input id="sellerName" type="text" placeholder="e.g. Karthik Sundaram" class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-500/25" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label data-i18n="labelEmail" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Email or Mobile Number</label>
+              <span id="sellerOtpStatus" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Unverified</span>
+            </div>
+            <div class="flex gap-2">
+              <input id="sellerContact" required type="text" oninput="resetOtpState('seller')" placeholder="owner@example.com or 9840987654" class="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-500/25" />
+              <button type="button" id="sellerSendOtpBtn" onclick="sendOtp('seller')" class="shrink-0 px-3.5 py-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-extrabold uppercase tracking-wide transition-all">
+                Send OTP
+              </button>
+            </div>
+          </div>
+
+          <div id="sellerOtpBox" class="hidden rounded-2xl bg-slate-950/90 border border-amber-500/40 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span id="sellerOtpHint" class="text-amber-300 font-semibold">6-digit OTP sent</span>
+              <button type="button" id="sellerResendBtn" onclick="sendOtp('seller')" class="text-slate-400 hover:text-white font-bold underline">Resend OTP</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="sellerOtpInput" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono tracking-[0.28em] text-white placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+              <button type="button" onclick="verifyOtp('seller')" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold uppercase transition-all">
+                Verify
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label data-i18n="labelPassword" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">Password</label>
+            <div class="relative">
+              <input required minlength="6" id="sellerPw" type="password" placeholder="Minimum 6 characters" class="w-full px-4 pr-11 py-3 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-500/25" />
+              <button type="button" onclick="togglePw('sellerPw','sellerPwIcon')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                <i id="sellerPwIcon" class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="sellerSubmitBtn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 text-sm font-extrabold uppercase tracking-wide shadow-lg transition-all flex items-center justify-center gap-2 mt-2">
+            <span data-i18n="sellerBtnLogin">Enter Seller Portal</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2.5 px-5 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-2xl border border-slate-700">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg"></span>
+  </div>
+
+  <script>
+    const translations = {
+      en: {
+        brandSub: 'Tamil Nadu 3D Land Portal',
+        buyerBadge: 'Buyer Portal • ₹0 Brokerage',
+        buyerTitle: 'Land Buyer Login',
+        buyerSub: 'Explore DTCP verified plots, compare prices, and call owners directly.',
+        buyerBtnLogin: 'Enter Buyer Portal',
+        buyerBtnSignup: 'Create Buyer Account',
+        sellerBadge: 'Seller Portal • Free Listing',
+        sellerTitle: 'Land Seller Login',
+        sellerSub: 'Post your plots for free, manage inquiries, and connect with verified buyers.',
+        sellerBtnLogin: 'Enter Seller Portal',
+        sellerBtnSignup: 'Create Seller Account',
+        tabLogin: 'Login',
+        tabSignup: 'Create Account',
+        labelName: 'Full Name',
+        labelEmail: 'Email or Mobile Number',
+        labelPassword: 'Password',
+        toastBuyer: 'Welcome to Buyer Portal! (Supabase Auth Ready)',
+        toastSeller: 'Welcome to Seller Portal! (Supabase Auth Ready)'
+      },
+      ta: {
+        brandSub: 'தமிழ்நாடு 3D நில தளம்',
+        buyerBadge: 'வாங்குபவர் • தரகு இல்லை',
+        buyerTitle: 'நிலம் வாங்குபவர் உள்நுழைவு',
+        buyerSub: 'DTCP சரிபார்க்கப்பட்ட மனைகளைப் பார்த்து உரிமையாளரை நேரடியாக அழைக்கவும்.',
+        buyerBtnLogin: 'வாங்குபவர் தளத்தில் நுழை',
+        buyerBtnSignup: 'வாங்குபவர் கணக்கு உருவாக்கு',
+        sellerBadge: 'விற்பனையாளர் • இலவச பதிவு',
+        sellerTitle: 'நில உரிமையாளர் உள்நுழைவு',
+        sellerSub: 'உங்கள் நிலத்தை இலவசமாகப் பதிவிட்டு வாங்குபவர்களுடன் இணையுங்கள்.',
+        sellerBtnLogin: 'விற்பனையாளர் தளத்தில் நுழை',
+        sellerBtnSignup: 'விற்பனையாளர் கணக்கு உருவாக்கு',
+        tabLogin: 'உள்நுழைக',
+        tabSignup: 'புதிய கணக்கு',
+        labelName: 'முழுப் பெயர்',
+        labelEmail: 'மின்னஞ்சல் அல்லது கைபேசி எண்',
+        labelPassword: 'கடவுச்சொல்',
+        toastBuyer: 'வாங்குபவர் தளத்திற்கு வருக!',
+        toastSeller: 'விற்பனையாளர் தளத்திற்கு வருக!'
+      },
+      hi: {
+        brandSub: 'तमिलनाडु 3D लैंड पोर्टल',
+        buyerBadge: 'खरीदार • ज़ीरो ब्रोकरेज',
+        buyerTitle: 'ज़मीन खरीदार लॉगिन',
+        buyerSub: 'DTCP सत्यापित प्लॉट देखें और सीधे मालिक को कॉल करें।',
+        buyerBtnLogin: 'खरीदार पोर्टल में प्रवेश करें',
+        buyerBtnSignup: 'खरीदार खाता बनाएं',
+        sellerBadge: 'विक्रेता • मुफ़्त लिस्टिंग',
+        sellerTitle: 'ज़मीन मालिक लॉगिन',
+        sellerSub: 'अपना प्लॉट मुफ़्त पोस्ट करें और सत्यापित खरीदारों से जुड़ें।',
+        sellerBtnLogin: 'विक्रेता पोर्टल में प्रवेश करें',
+        sellerBtnSignup: 'विक्रेता खाता बनाएं',
+        tabLogin: 'लॉगिन',
+        tabSignup: 'नया खाता',
+        labelName: 'पूरा नाम',
+        labelEmail: 'ईमेल या मोबाइल नंबर',
+        labelPassword: 'पासवर्ड',
+        toastBuyer: 'खरीदार पोर्टल में स्वागत है!',
+        toastSeller: 'विक्रेता पोर्टल में स्वागत है!'
+      },
+      te: {
+        brandSub: 'తమిళనాడు 3D ల్యాండ్ పోర్టల్',
+        buyerBadge: 'కొనుగోలుదారు • బ్రోకరేజ్ లేదు',
+        buyerTitle: 'కొనుగోలుదారు లాగిన్',
+        buyerSub: 'DTCP ధృవీకరించిన ప్లాట్లను చూసి యజమానికి నేరుగా కాల్ చేయండి.',
+        buyerBtnLogin: 'కొనుగోలుదారు పోర్టల్‌లోకి ప్రవేశించండి',
+        buyerBtnSignup: 'కొనుగోలుదారు ఖాతా సృష్టించండి',
+        sellerBadge: 'అమ్మకందారు • ఉచిత లిస్టింగ్',
+        sellerTitle: 'స్థల యజమాని లాగిన్',
+        sellerSub: 'మీ ప్లాట్‌ను ఉచితంగా పోస్ట్ చేసి కొనుగోలుదారులతో కనెక్ట్ అవ్వండి.',
+        sellerBtnLogin: 'అమ్మకందారు పోర్టల్‌లోకి ప్రవేశించండి',
+        sellerBtnSignup: 'అమ్మకందారు ఖాతా సృష్టించండి',
+        tabLogin: 'లాగిన్',
+        tabSignup: 'కొత్త ఖాతా',
+        labelName: 'పూర్తి పేరు',
+        labelEmail: 'ఇమెయిల్ లేదా మొబైల్ నంబర్',
+        labelPassword: 'పాస్‌వర్డ్',
+        toastBuyer: 'కొనుగోలుదారు పోర్టల్‌కు స్వాగతం!',
+        toastSeller: 'అమ్మకందారు పోర్టల్‌కు స్వాగతం!'
+      }
+    };
+
+    let currentLang = 'en';
+    const panelModes = { buyer: 'login', seller: 'login' };
+    const otpState = {
+      buyer: { code: null, verified: false, contact: '', normalized: '', channel: 'mobile', timer: null, seconds: 0 },
+      seller: { code: null, verified: false, contact: '', normalized: '', channel: 'mobile', timer: null, seconds: 0 }
+    };
+
+    // Optional: set window.BHOOMI_OTP_WEBHOOK = 'https://your-edge-function-url' for real SMS/Email OTP
+    function normalizeContact(val) {
+      const raw = (val || '').trim();
+      if (raw.includes('@')) {
+        const email = raw.toLowerCase();
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+          ? { valid: true, channel: 'email', normalized: email, display: email }
+          : { valid: false };
+      }
+      const digits = raw.replace(/\D/g, '');
+      if (/^91[6-9]\d{9}$/.test(digits)) {
+        const ten = digits.slice(2);
+        return { valid: true, channel: 'mobile', normalized: `+91${ten}`, display: `+91 ${ten}` };
+      }
+      if (/^[6-9]\d{9}$/.test(digits)) {
+        return { valid: true, channel: 'mobile', normalized: `+91${digits}`, display: `+91 ${digits}` };
+      }
+      if (/^\d{10,15}$/.test(digits)) {
+        return { valid: true, channel: 'mobile', normalized: `+${digits}`, display: `+${digits}` };
+      }
+      return { valid: false };
+    }
+
+    function resetOtpState(role) {
+      const state = otpState[role];
+      const input = document.getElementById(`${role}Contact`);
+      const parsed = normalizeContact(input.value);
+      if (state.normalized && parsed.normalized !== state.normalized) {
+        state.verified = false;
+        state.code = null;
+        state.normalized = '';
+        const status = document.getElementById(`${role}OtpStatus`);
+        status.textContent = 'Unverified';
+        status.className = 'text-[10px] font-bold uppercase tracking-wider text-slate-400';
+      }
+    }
+
+    async function sendOtp(role) {
+      const state = otpState[role];
+      if (state.seconds > 0) return;
+
+      const contactInput = document.getElementById(`${role}Contact`);
+      const parsed = normalizeContact(contactInput.value);
+      if (!parsed.valid) {
+        showToast('Enter a valid 10-digit mobile number (e.g. 9840123456) or email address.');
+        contactInput.focus();
+        return;
+      }
+
+      const sendBtn = document.getElementById(`${role}SendOtpBtn`);
+      const resendBtn = document.getElementById(`${role}ResendBtn`);
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+
+      sendBtn.disabled = true;
+      resendBtn.disabled = true;
+      sendBtn.textContent = 'Sending...';
+
+      let deliveredViaBackend = false;
+      const webhookUrl = window.BHOOMI_OTP_WEBHOOK || localStorage.getItem('bhoomi_otp_webhook');
+
+      if (webhookUrl) {
+        try {
+          const res = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              role,
+              channel: parsed.channel,
+              destination: parsed.normalized,
+              code
+            })
+          });
+          deliveredViaBackend = res.ok;
+          if (!res.ok) {
+            showToast(`SMS/Email provider rejected ${parsed.display}. Using local test OTP.`);
+          }
+        } catch (err) {
+          showToast('No SMS backend reachable in browser. Using local test OTP.');
+        }
+      }
+
+      state.code = code;
+      state.contact = contactInput.value.trim();
+      state.normalized = parsed.normalized;
+      state.channel = parsed.channel;
+      state.verified = false;
+      state.seconds = 30;
+
+      document.getElementById(`${role}OtpBox`).classList.remove('hidden');
+      document.getElementById(`${role}OtpHint`).textContent = deliveredViaBackend
+        ? `OTP sent to ${parsed.display}`
+        : `Local preview (no SMS gateway): ${parsed.display} • OTP ${code}`;
+
+      const status = document.getElementById(`${role}OtpStatus`);
+      status.textContent = deliveredViaBackend ? 'OTP Sent' : 'Demo OTP';
+      status.className = role === 'buyer'
+        ? 'text-[10px] font-bold uppercase tracking-wider text-emerald-300'
+        : 'text-[10px] font-bold uppercase tracking-wider text-amber-300';
+
+      sendBtn.textContent = 'Send OTP';
+      clearInterval(state.timer);
+      state.timer = setInterval(() => {
+        state.seconds -= 1;
+        if (state.seconds <= 0) {
+          clearInterval(state.timer);
+          resendBtn.textContent = 'Resend OTP';
+          resendBtn.disabled = false;
+          sendBtn.disabled = false;
+        } else {
+          resendBtn.textContent = `Resend (${state.seconds}s)`;
+        }
+      }, 1000);
+
+      showToast(
+        deliveredViaBackend
+          ? `OTP dispatched to ${parsed.display}`
+          : `Browser-only mode cannot send real SMS without a backend. Demo OTP for ${parsed.display}: ${code}`
+      );
+    }
+
+    function verifyOtp(role) {
+      const state = otpState[role];
+      const input = document.getElementById(`${role}OtpInput`);
+      const entered = (input.value || '').trim();
+
+      if (!state.code) {
+        showToast('Please click Send OTP first.');
+        return;
+      }
+
+      if (entered !== state.code) {
+        showToast('Invalid 6-digit OTP. Please check and try again.');
+        input.focus();
+        return;
+      }
+
+      state.verified = true;
+      clearInterval(state.timer);
+      state.seconds = 0;
+
+      const resendBtn = document.getElementById(`${role}ResendBtn`);
+      const sendBtn = document.getElementById(`${role}SendOtpBtn`);
+      resendBtn.textContent = 'Resend OTP';
+      resendBtn.disabled = false;
+      sendBtn.disabled = false;
+
+      const status = document.getElementById(`${role}OtpStatus`);
+      status.textContent = 'Verified';
+      status.className = role === 'buyer'
+        ? 'text-[10px] font-bold uppercase tracking-wider text-emerald-400'
+        : 'text-[10px] font-bold uppercase tracking-wider text-amber-300';
+
+      document.getElementById(`${role}OtpHint`).textContent = `${state.normalized} verified via OTP`;
+      showToast('OTP verified! Now enter your password and click the button to continue.');
+    }
+
+    function goToPortal(target) {
+      // Preview iframes run on blob:/about: URLs where relative Location redirects throw SyntaxError
+      if (window.location.protocol === 'blob:' || window.location.protocol === 'about:' || window.location.protocol === 'data:') {
+        showToast(`Login successful! Open login.html from your local folder or Live Server to redirect to ${target}.`);
+        return;
+      }
+      try {
+        window.location.assign(target);
+      } catch (err) {
+        showToast(`Login successful! Redirecting to ${target}...`);
+        try {
+          window.location.href = target;
+        } catch (fallbackErr) {
+          showToast(`Please open ${target} in the same folder.`);
+        }
+      }
+    }
+
+    function t(key) {
+      return (translations[currentLang] && translations[currentLang][key]) || translations.en[key] || key;
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+      setPanelMode('buyer', panelModes.buyer);
+      setPanelMode('seller', panelModes.seller);
+    }
+
+    function setPanelMode(role, mode) {
+      panelModes[role] = mode;
+      const isSignup = mode === 'signup';
+      const isBuyer = role === 'buyer';
+
+      document.getElementById(`${role}NameWrap`).classList.toggle('hidden', !isSignup);
+      document.getElementById(`${role}Name`).required = isSignup;
+
+      const activeBtn = isBuyer
+        ? 'px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow transition-all'
+        : 'px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 shadow transition-all';
+      const idleBtn = 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all';
+
+      document.getElementById(`${role}TabLogin`).className = !isSignup ? activeBtn : idleBtn;
+      document.getElementById(`${role}TabSignup`).className = isSignup ? activeBtn : idleBtn;
+
+      const btnSpan = document.getElementById(`${role}SubmitBtn`).querySelector('span');
+      if (isBuyer) {
+        btnSpan.textContent = t(isSignup ? 'buyerBtnSignup' : 'buyerBtnLogin');
+      } else {
+        btnSpan.textContent = t(isSignup ? 'sellerBtnSignup' : 'sellerBtnLogin');
+      }
+    }
+
+    function togglePw(inputId, iconId) {
+      const input = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      const hidden = input.type === 'password';
+      input.type = hidden ? 'text' : 'password';
+      icon.className = hidden ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+    }
+
+    function tiltCard(e, card) {
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      const rotateY = (x - 0.5) * 12;
+      const rotateX = (0.5 - y) * 12;
+      card.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.015, 1.015, 1.015)`;
+    }
+
+    function resetTilt(card) {
+      card.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+    }
+
+    function handlePortalSubmit(e, role) {
+      e.preventDefault();
+      const parsed = normalizeContact(document.getElementById(`${role}Contact`).value);
+      const pwInput = document.getElementById(`${role}Pw`);
+      const password = (pwInput.value || '').trim();
+      const state = otpState[role];
+
+      if (!parsed.valid) {
+        showToast('Please enter a valid 10-digit mobile number or email address.');
+        return;
+      }
+
+      if (password.length < 6) {
+        showToast('Please enter a password (minimum 6 characters) to continue.');
+        pwInput.focus();
+        return;
+      }
+
+      // Reset OTP UI state
+      state.verified = false;
+      state.code = null;
+      state.normalized = '';
+      const status = document.getElementById(`${role}OtpStatus`);
+      status.textContent = 'Verified';
+      status.className = 'text-[10px] font-bold uppercase tracking-wider text-emerald-400';
+      document.getElementById(`${role}OtpBox`).classList.add('hidden');
+
+      if (role === 'buyer') {
+        localStorage.setItem('bhoomi_buyer_session', JSON.stringify({
+          contact: parsed.normalized,
+          mode: panelModes.buyer,
+          loggedInAt: Date.now()
+        }));
+        showToast('Opening Buyer Portal...');
+        goToPortal('buyer-portal.html');
+        return;
+      }
+
+      localStorage.setItem('bhoomi_seller_session', JSON.stringify({
+        contact: parsed.normalized,
+        mode: panelModes.seller,
+        loggedInAt: Date.now()
+      }));
+      showToast('Opening Seller Portal...');
+      goToPortal('seller-portal.html');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    // Interactive Cursor Pop-Up Glow
+    const cursorGlow = document.getElementById('cursorGlow');
+    if (cursorGlow) {
+      document.addEventListener('pointermove', (e) => {
+        cursorGlow.style.left = `${e.clientX}px`;
+        cursorGlow.style.top = `${e.clientY}px`;
+        cursorGlow.style.opacity = '1';
+        cursorGlow.style.transform = 'translate(-50%, -50%) scale(1.12)';
+
+        const overSeller = Boolean(e.target.closest('#sellerCard'));
+        cursorGlow.classList.toggle('is-seller', overSeller);
+      });
+      document.addEventListener('pointerleave', () => {
+        cursorGlow.style.opacity = '0';
+        cursorGlow.style.transform = 'translate(-50%, -50%) scale(0.8)';
+        cursorGlow.classList.remove('is-seller');
+      });
+    }
+  </script>
+</body>
+</html>
